@@ -1,9 +1,8 @@
 dev:  ## Install required dev dependencies
 	rustup component add rustfmt
 	rustup component add clippy
-	cargo install cargo2junit
-	cargo install grcov
-	rustup component add llvm-tools-preview
+	cargo install cargo-nextest 
+	cargo install cargo-llvm-cov
 
 build:  ## Build release
 	cargo build --release --all-features
@@ -19,23 +18,10 @@ fix:  ## Fix code with rustfmt
 	cargo fmt --all
 
 tests:  ## Run the tests
-	cargo test -- -Z unstable-options --format json | cargo2junit > results.xml
+	cargo llvm-cov nextest --cobertura --output-path junit.xml
 
-tests-ci-run: $(eval SHELL:=/bin/bash)
-	{ \
-		export CARGO_INCREMENTAL=0;\
-		export RUSTDOCFLAGS="-Cpanic=abort";\
-		export RUSTFLAGS="-Zprofile -Ccodegen-units=1 -Copt-level=0 -Clink-dead-code -Coverflow-checks=off -Zpanic_abort_tests -Cpanic=abort";\
-		cargo build --all-features;\
-		cargo test;\
-	}
-
-
-tests-ci-gha: tests-ci-run
-	grcov . --llvm -s . -t lcov --branch --ignore-not-existing -o ./coverage.info;\
-
-tests-ci-jenkins: tests-ci-run
-	grcov . --llvm -s . -t cobertura --branch --ignore-not-existing -o ./coverage.xml;\
+coverage:  ## Run the tests with coverage collection
+	cargo llvm-cov nextest --lcov --output-path coverage
 
 # aliases
 test: tests
@@ -49,4 +35,4 @@ help:
 print-%:
 	@echo '$*=$($*)'
 
-.PHONY: dev build build-dev lint fix tests tests-ci test format help
+.PHONY: dev build build-dev lint fix tests coverage test format help
